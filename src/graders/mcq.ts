@@ -2,7 +2,7 @@ import { Grader } from '../types.js';
 import { GradeDetail } from '../types.js';
 
 /** A usable key is a whole number that points at one of the options (when options are given). */
-function validKey(question: any): boolean {
+export function validKey(question: any): boolean {
   const key = question?.correctOptionIndex;
   if (typeof key !== 'number' || !Number.isInteger(key) || key < 0) return false;
   return !Array.isArray(question.options) || key < question.options.length;
