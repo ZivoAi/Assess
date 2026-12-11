@@ -100,6 +100,10 @@ test('semantic short scoring routes embeddings through Core and never silently c
   const failed = modules(async () => ({ ok: false }))('graders/shortAnswer.ts');
   await assert.rejects(new failed.ShortAnswerGrader(0.6, true).grade({ id: 'q', rubric: { modelAnswer: 'Synthetic' } }, 'Synthetic'), /no mark confirmed/);
 });
+test('multilingual short answers do not enter English lexical scoring or unreviewed semantic scoring', async () => {
+  const { ShortAnswerGrader } = modules(() => assert.fail('No paid request'))('graders/shortAnswer.ts');
+  await assert.rejects(new ShortAnswerGrader().grade({id:'q',language:'nd',rubric:{modelAnswer:'Amanzi'}}, 'Amanzi'), /no mark confirmed/);
+});
 test('unsupported question types cannot fabricate zero marks', async () => {
   const { GraderRegistry, runGradingPipeline } = modules(() => assert.fail('No paid request'))('grader/core.ts');
   await assert.rejects(runGradingPipeline([{ id: 'q', type: 'unsupported' }], {}, new GraderRegistry(), 'synthetic'), /no mark confirmed/);

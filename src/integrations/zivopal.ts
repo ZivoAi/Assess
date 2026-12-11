@@ -7,11 +7,16 @@ import { canonicalJson, GradingRequestError } from '../grader/task.js';
 
 export const zivopalRouter = express.Router();
 
-zivopalRouter.post('/webhook', requireCoreServiceKey, async (req: Request, res: Response, next) => { try {
+zivopalRouter.post(['/webhook','/multilingual-webhook'], requireCoreServiceKey, async (req: Request, res: Response, next) => { try {
   const { submissionId, assignmentId, studentId, answers, callbackUrl, questions } = req.body;
 
   if (!submissionId || !assignmentId) {
     return res.status(400).json({ error: 'submissionId and assignmentId are required' });
+  }
+  if (req.path.toLowerCase().startsWith('/multilingual-webhook') && (process.env.ZIVO_LANGUAGE_ENABLED !== 'true' ||
+      !Array.isArray(questions) || !questions.length || questions.some(question =>
+        !question || question.type !== 'essay' || !['en','sn','nd'].includes(question.language)))) {
+    return res.status(409).json({ error:'Multilingual marking is unavailable; teacher review is required.' });
   }
 
   // Core owns the assignment. Assess keeps immutable processing snapshots so

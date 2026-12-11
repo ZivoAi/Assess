@@ -29,6 +29,9 @@ export class ShortAnswerGrader implements Grader {
   }
 
   async grade(question: any, answer: any): Promise<GradeDetail> {
+    if (question.language != null && question.language !== 'en') {
+      throw new Error('Multilingual short-answer scoring is unavailable; no mark confirmed. Teacher review is required.');
+    }
     const modelAnswer: string = question.rubric?.modelAnswer || '';
     const maxScore = 1;
 
