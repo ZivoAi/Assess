@@ -14,7 +14,12 @@ router.post('/', async (req, res, next) => { try {
   }
   const tasks = await Promise.all(submissions.map(submission => prepareGradingTask(submission)));
 
-  const batchId = id || createHash('sha256').update(JSON.stringify(tasks.map(task => [task.submission.id, task.requestHash]).sort())).digest('hex');
+  // Bind membership and immutable question/answer snapshots to the batch identity.
+  const fingerprint = createHash('sha256').update(JSON.stringify(tasks.map(task => [task.submission.id, task.requestHash]).sort())).digest('hex');
+  const batchId = id ?? fingerprint;
+  if (batchId !== fingerprint) {
+    throw new GradingRequestError(409, 'BATCH_CONFLICT', 'Use the canonical batch identifier or omit the ID');
+  }
   if (typeof batchId !== 'string' || !/^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$/.test(batchId)) {
     throw new GradingRequestError(400, 'INVALID_BATCH', 'A stable batch ID is required');
   }
@@ -23,8 +28,9 @@ router.post('/', async (req, res, next) => { try {
     throw new GradingRequestError(409, 'BATCH_CONFLICT', 'This batch ID belongs to different submissions');
   }
 
+  // Register every member before any worker can report progress.
+  for (const s of submissions) await batchStore.addSubmission(batchId, s.id);
   for (const s of submissions) {
-    await batchStore.addSubmission(batchId, s.id);
     // Enqueue with batchId so the worker can notify progress
     await enqueueGradingJob(s, { batchId });
   }
