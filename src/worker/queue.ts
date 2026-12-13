@@ -40,6 +40,11 @@ export async function enqueuePreparedGradingJob(task: GradingTask, opts?: { batc
     }
     return prior;
   }
+  // Do not recreate a job carrying private answers for an uncertain paid attempt.
+  const saved = await submissionsStore.get(task.submission.id);
+  if (saved?.status !== 'pending' && !(saved?.status === 'completed' && saved.result)) {
+    throw new GradingRequestError(409, 'GRADING_REVIEW_REQUIRED', 'A started or failed grading request requires manual review');
+  }
   const job = await gradingQueue.add('grade-submission', { task, batchId: opts?.batchId }, {
     jobId, removeOnComplete: true, removeOnFail: false,
   });
