@@ -56,11 +56,14 @@ export const batchStore = {
        SET submission_statuses = jsonb_set(submission_statuses, $2::text[], '"pending"'::jsonb, true),
            submission_ids = submission_ids || to_jsonb($3::text)
        WHERE id = $1 AND NOT (submission_statuses ? $3)
+         AND jsonb_array_length(submission_ids) < total
        RETURNING callback_url`,
       [batchId, `{${submissionId}}`, submissionId],
     );
     if (rows.length === 0) {
-      if (await batchStore.get(batchId)) return;
+      const prior = await batchStore.get(batchId);
+      if (prior && Object.prototype.hasOwnProperty.call(prior.statuses, submissionId)) return;
+      if (prior) throw new GradingRequestError(409, 'BATCH_CONFLICT', 'Batch membership limit reached');
       throw new Error('Batch not found');
     }
     const callbackUrl = rows[0].callback_url;
@@ -76,13 +79,14 @@ export const batchStore = {
            failed_count = GREATEST(0, failed_count - CASE WHEN submission_statuses #>> $2::text[] = 'failed' THEN 1 ELSE 0 END),
            submission_statuses = jsonb_set(submission_statuses, $2::text[], '"completed"'::jsonb, true),
            submission_results = jsonb_set(submission_results, $2::text[], $3::jsonb, true)
-       WHERE id = $1 AND submission_statuses #>> $2::text[] IS DISTINCT FROM 'completed'
+       WHERE id = $1 AND submission_statuses #>> $2::text[] IN ('pending', 'failed')
        RETURNING *`,
       [batchId, `{${submissionId}}`, JSON.stringify(result)],
     );
     if (rows.length === 0) {
       const prior = await batchStore.get(batchId);
-      if (prior) return prior;
+      if (prior && Object.prototype.hasOwnProperty.call(prior.statuses, submissionId)) return prior;
+      if (prior) throw new GradingRequestError(409, 'BATCH_CONFLICT', 'Submission is not a batch member');
       throw new Error('Batch not found');
     }
     const entry = rowToBatch(rows[0]);
@@ -112,13 +116,14 @@ export const batchStore = {
        SET failed_count = failed_count + 1,
            submission_statuses = jsonb_set(submission_statuses, $2::text[], '"failed"'::jsonb, true),
            submission_results = jsonb_set(submission_results, $2::text[], $3::jsonb, true)
-       WHERE id = $1 AND COALESCE(submission_statuses #>> $2::text[], '') NOT IN ('completed', 'failed')
+       WHERE id = $1 AND submission_statuses #>> $2::text[] = 'pending'
        RETURNING *`,
       [batchId, `{${submissionId}}`, JSON.stringify({ error })],
     );
     if (rows.length === 0) {
       const prior = await batchStore.get(batchId);
-      if (prior) return prior;
+      if (prior && Object.prototype.hasOwnProperty.call(prior.statuses, submissionId)) return prior;
+      if (prior) throw new GradingRequestError(409, 'BATCH_CONFLICT', 'Submission is not a batch member');
       throw new Error('Batch not found');
     }
     const entry = rowToBatch(rows[0]);
