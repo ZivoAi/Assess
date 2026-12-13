@@ -73,6 +73,10 @@ export function startWorker() {
         const maxScore = result.details.reduce((sum, d) => sum + d.maxScore, 0);
         const scorePercent = maxScore > 0 ? Math.round((result.totalScore / maxScore) * 100) : 0;
 
+        const detailedDelivery = process.env.ASSESS_DETAILED_DELIVERY_ENABLED === 'true';
+        if (!detailedDelivery && result.details.some(d => d.criterionAwards !== undefined)) {
+          throw new Error('Structured grade delivery requires Core integration');
+        }
         await postGradeCallback({
           submissionId: payload.task.submission.id,
           score: scorePercent,
@@ -80,6 +84,15 @@ export function startWorker() {
           feedback: feedback || undefined,
           published: canAutoPublish(result),
           requiresTeacherReview: !canAutoPublish(result),
+          ...(detailedDelivery ? {
+            gradingContract: 'assessment-result-v1',
+            rawScore: result.totalScore,
+            details: result.details.map(d => ({
+              questionId: d.questionId, score: d.score, maxScore: d.maxScore,
+              feedback: d.feedback, criterionAwards: d.criterionAwards,
+              requiresTeacherReview: true,
+            })),
+          } : {}),
         });
         await submissionsStore.setDeliveryError(payload.task.submission.id, payload.task.requestHash, false);
       } catch {
