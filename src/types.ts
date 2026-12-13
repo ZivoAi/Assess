@@ -6,6 +6,7 @@ export interface Question {
   prompt: string;
   /** Optional server-owned question weight; legacy questions retain native grader scale. */
   maxMarks?: number;
+  markingScheme?: import('./grader/markingScheme.js').MarkingScheme;
   // For MCQ
   options?: string[];
   correctOptionIndex?: number;
@@ -32,6 +33,7 @@ export interface GradeDetail {
   score: number;
   maxScore: number;
   feedback?: string;
+  criterionAwards?: import('./grader/markingScheme.js').CriterionAward[];
   requiresTeacherReview?: boolean;
 }
 
