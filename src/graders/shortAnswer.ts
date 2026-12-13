@@ -28,8 +28,11 @@ export class ShortAnswerGrader implements Grader {
     this.useEmbeddings = useEmbeddings;
   }
 
-  async grade(question: any, answer: any): Promise<GradeDetail> {
-    const modelAnswer: string = question.rubric?.modelAnswer || '';
+  async grade(question: { id: string; rubric?: { modelAnswer?: unknown; useEmbeddings?: boolean } }, answer: unknown): Promise<GradeDetail> {
+    const modelAnswer = question.rubric?.modelAnswer;
+    if (typeof modelAnswer !== 'string' || !modelAnswer.trim()) {
+      throw new Error('Invalid short-answer marking key; no mark confirmed. Teacher review is required.');
+    }
     const maxScore = 1;
 
     // An explicitly requested semantic method must never silently become lexical scoring.
