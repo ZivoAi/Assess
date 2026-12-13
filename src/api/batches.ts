@@ -44,7 +44,7 @@ router.get('/:id', async (req, res) => {
   if (!b) return res.status(404).send('Not found');
   const results = Object.fromEntries(Object.entries(b.results).map(([id, value]) => {
     if (!value || typeof value !== 'object') return [id, value];
-    const safe = { ...value };
+    const safe: Record<string, unknown> = { ...value };
     delete safe.requestHash;
     return [id, safe];
   }));
