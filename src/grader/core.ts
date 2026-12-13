@@ -1,5 +1,7 @@
 import { Grader, GradeDetail, Question } from '../types.js';
 
+import { validateMarkingScheme, validateCriterionAwards } from './markingScheme.js';
+
 export class GraderRegistry {
   private graders: Record<string, Grader> = {};
 
@@ -21,6 +23,7 @@ export async function runGradingPipeline(questions: Question[], answers: Record<
       throw new Error('Invalid question weight; no mark confirmed. Teacher review is required.');
     }
   }
+  const schemes = new Map(questions.filter(q => q.markingScheme !== undefined).map(q => [q.id, validateMarkingScheme(q.markingScheme, q.maxMarks ?? NaN)]));
   const details: GradeDetail[] = [];
   let total = 0;
   let max = 0;
@@ -38,7 +41,9 @@ export async function runGradingPipeline(questions: Question[], answers: Record<
         (d.requiresTeacherReview !== undefined && typeof d.requiresTeacherReview !== 'boolean')) {
       throw new Error('Invalid grading result; no mark confirmed. Teacher review is required.');
     }
-    const weighted = q.maxMarks === undefined ? d : {
+    const scheme = schemes.get(q.id);
+    const proposed = scheme ? validateCriterionAwards(scheme, d.criterionAwards) : undefined;
+    const weighted = proposed ? { ...d, score: proposed.totalScore, maxScore: q.maxMarks!, correct: proposed.totalScore === q.maxMarks, criterionAwards: proposed.awards, requiresTeacherReview: true } : q.maxMarks === undefined ? d : {
       ...d, score: (d.score / d.maxScore) * q.maxMarks, maxScore: q.maxMarks,
     };
     details.push(weighted);
