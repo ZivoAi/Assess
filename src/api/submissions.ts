@@ -1,5 +1,4 @@
 import express from 'express';
-import { Submission } from '../types.js';
 import { gradeStoredTask } from '../grader/stored.js';
 import { prepareGradingTask } from '../grader/task.js';
 import { submissionsStore } from '../store/submissionsStore.js';
@@ -9,7 +8,8 @@ const router = express.Router();
 router.use((_req, res, next) => { res.set('Cache-Control', 'no-store'); next(); });
 
 function privateResult<T extends { requestHash?: string }>(result: T) {
-  const { requestHash: _internal, ...safe } = result;
+  const safe = { ...result };
+  delete safe.requestHash;
   return safe;
 }
 
