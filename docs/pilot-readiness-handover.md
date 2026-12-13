@@ -19,3 +19,10 @@ Run npm ci, npm run build, npm test, npm run test:workflow with disposable Postg
 
 ## Resume
 Branch feat/assess-pilot-readiness. Previous implementation checkpoint 58f3c1d. Next: minimise result API exposure, audit queue retention and recovery, add missing regression coverage, reconcile test failures, create draft PR. No production changes.
+
+## Verification update — CI run 34
+PR #7 remains draft. Head tested: 99c5a876c544a4336a510546df4216844387c238.
+CI: https://github.com/ZivoAi/Assess/actions/runs/49121798005
+Build, 72 Jest tests, 12 Core contract tests, 5 schema tests and isolated PostgreSQL/Redis workflow passed. This does not validate live marking quality or client authorization.
+Production audit failed: 12 findings (1 critical, 5 high, 6 moderate). Resolve compatible dependency updates with a regenerated lockfile, then evaluate BullMQ/UUID major upgrades separately. Do not bypass audit. ESLint is not actually passing: missing TypeScript plugin and CI suppresses errors. Fix toolchain and remove suppression after resolving lint findings.
+Next: dependency remediation, combined PR #5/#6 compatibility, structured transport and privacy coverage, final acceptance. No merge/deploy.
