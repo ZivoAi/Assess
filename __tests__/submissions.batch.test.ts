@@ -20,7 +20,7 @@ describe('Batch submissions', () => {
   });
 
   it('creates a batch and enqueues jobs', async () => {
-    const enqueueSpy = jest.spyOn(queue, 'enqueueGradingJob').mockResolvedValue({} as any);
+    const enqueueSpy = jest.spyOn(queue, 'enqueuePreparedGradingJob').mockResolvedValue({} as any);
     await request(app).post('/api/assignments').send({
       id: 'a1', title: 'Synthetic', questions: [{ id: 'q1', type: 'mcq', prompt: 'Synthetic', options: ['A'], correctOptionIndex: 0 }],
     }).expect(201);
@@ -33,6 +33,8 @@ describe('Batch submissions', () => {
     const res = await request(app).post('/api/batches').send({ submissions }).expect(202);
     expect(res.body.batchId).toBeDefined();
     expect(enqueueSpy).toHaveBeenCalledTimes(2);
+    expect(enqueueSpy.mock.calls.map(([task]) => task.submission)).toEqual(submissions);
+    expect(enqueueSpy.mock.calls.every(([, opts]) => opts?.batchId === res.body.batchId)).toBe(true);
 
     const b = await batchStore.get(res.body.batchId);
     expect(b).toBeDefined();
