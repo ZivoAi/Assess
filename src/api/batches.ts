@@ -5,6 +5,7 @@ import { enqueuePreparedGradingJob } from '../worker/queue.js';
 import { batchStore } from '../store/batchStore.js';
 
 const router = express.Router();
+router.use((_req, res, next) => { res.set('Cache-Control', 'no-store'); next(); });
 
 router.post('/', async (req, res, next) => { try {
   const { id, submissions, callbackUrl } = req.body;
@@ -41,7 +42,13 @@ router.post('/', async (req, res, next) => { try {
 router.get('/:id', async (req, res) => {
   const b = await batchStore.get(req.params.id);
   if (!b) return res.status(404).send('Not found');
-  res.json(b);
+  const results = Object.fromEntries(Object.entries(b.results).map(([id, value]) => {
+    if (!value || typeof value !== 'object') return [id, value];
+    const { requestHash: _internal, ...safe } = value;
+    return [id, safe];
+  }));
+  res.json({ batchId: b.batchId, total: b.total, completedCount: b.completedCount,
+    failedCount: b.failedCount, statuses: b.statuses, results });
 });
 
 export { router as batchesRouter };
