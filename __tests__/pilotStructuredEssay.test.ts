@@ -9,7 +9,7 @@ jest.mock('../src/llm/structuredGrading', () => ({
 jest.mock('../src/llm/openai', () => ({ gradeEssayWithCore: jest.fn() }));
 
 const scheme = { criteria: [{ id: 'a', description: 'Incazelo', maxMarks: 4 }] };
-const question = { id: 'q', prompt: 'Synthetic', maxMarks: 4, markingScheme: scheme, language: 'nd', feedbackLanguage: 'sn' };
+const question = { id: 'q', prompt: 'Synthetic', maxMarks: 4, markingScheme: scheme, language: 'nd' as const, feedbackLanguage: 'sn' as const };
 const response = { criteriaContract: 'assessment-criteria-v1', requiresTeacherReview: true, feedback: 'Synthetic feedback', criterionAwards: [{ criterionId: 'a', score: 2 }] };
 
 describe('Structured essay pilot', () => {
