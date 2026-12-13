@@ -2,7 +2,7 @@ import { Queue, Worker, Job } from 'bullmq';
 import IORedis from 'ioredis';
 import { canAutoPublish } from '../grader/core.js';
 import { gradeStoredTask } from '../grader/stored.js';
-import { prepareGradingTask, GradingRequestError, GradingTask } from '../grader/task.js';
+import { prepareGradingTask, GradingRequestError, GradingTask, taskFingerprint } from '../grader/task.js';
 import { submissionsStore } from '../store/submissionsStore.js';
 import { batchStore } from '../store/batchStore.js';
 import { REDIS_URL } from '../config.js';
@@ -15,6 +15,14 @@ export const gradingQueue = new Queue('grading', { connection });
 
 export async function enqueueGradingJob(submission: any, opts?: { batchId?: string }, questionSourceId?: string) {
   const task = await prepareGradingTask(submission, questionSourceId);
+  return enqueuePreparedGradingJob(task, opts);
+}
+
+/** Internal only: enqueue the exact snapshot used to derive the batch identity. */
+export async function enqueuePreparedGradingJob(task: GradingTask, opts?: { batchId?: string }) {
+  if (taskFingerprint(task.submission, task.assignment) !== task.requestHash) {
+    throw new GradingRequestError(409, 'INVALID_GRADING_TASK', 'Grading snapshot mismatch');
+  }
   await submissionsStore.createPending(task.submission.id, task.requestHash);
   const { createHash } = await import('node:crypto');
   const jobId = createHash('sha256').update(task.submission.id).digest('hex');
