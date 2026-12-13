@@ -1,10 +1,9 @@
 import express from 'express';
 import { Submission } from '../types.js';
-import { getAssignment } from './assignments.js';
 import { gradeStoredTask } from '../grader/stored.js';
 import { prepareGradingTask } from '../grader/task.js';
 import { submissionsStore } from '../store/submissionsStore.js';
-import { enqueueGradingJob } from '../worker/queue.js';
+import { enqueuePreparedGradingJob } from '../worker/queue.js';
 
 const router = express.Router();
 
@@ -18,7 +17,7 @@ router.post('/', async (req, res, next) => { try {
 
   if (hasHeavy) {
     // Create pending entry and enqueue
-    await enqueueGradingJob(s);
+    await enqueuePreparedGradingJob(task);
     return res.status(202).json({ submissionId: s.id, status: 'accepted', resultUrl: `/api/submissions/${s.id}/result` });
   }
 
