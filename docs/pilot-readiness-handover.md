@@ -29,3 +29,21 @@ Next: dependency remediation, combined PR #5/#6 compatibility, structured transp
 
 ## Dependency candidate
 Run https://github.com/ZivoAi/Assess/actions/runs/49122042689 produced artifact 16679207290 (dependency-candidate). It contains dependency-candidate.patch and production-audit.json. The patch changes only package-lock.json, from blob 05f7ed908a25a2a6ccf4c5fdd7c1cf7d6afcc1e5 to abbreviated blob 8efcf47. Candidate build and 89 tests passed; production audit reports 3 moderate, zero high/critical. Current branch lockfile still matches the original blob. Apply the exact artifact patch using git apply --check followed by git apply on the pilot branch, inspect diff, run npm ci, build, tests, workflow and production audit, then commit. Do not use --force or regenerate blindly. Direct Git access is unavailable in the current execution environment; candidate not yet applied. Remaining moderate findings: BullMQ, glob, uuid. Review separately before deployment.
+
+## Integration reconciliation (PRs 5, 6, 7)
+Review PR #5 MCQ key validation first, including inline webhook snapshots and assignment creation; invalid keys must never award credit. Preserve PR #6 language metadata, webhook alias, feature gate, Core acknowledgement and short-answer refusal. Reconcile overlapping types.ts, essay.ts, core-ai-contract.test.cjs and package lock rather than choosing either side wholesale. PR #7 preflight currently deliberately rejects explicit language metadata outside structured essays; after reconciliation allow ordinary essays only when ML-09's validated language contract is actually enforced. Keep unsupported short/MCQ language paths manual until validated. Preserve original Unicode evidence. Re-run all tests on combined tree, not just individual PRs.
+ 
+## Client security acceptance matrix (Replit)
+- Anonymous or expired session: deny submission, status, batch, result and moderation endpoints.
+- Student A accessing student B's submission or a different school: deny even with guessed identifiers.
+- Student attempts to set rubric, maxMarks, criterionAwards, language policy, teacher identity or published flag: reject or ignore and derive from trusted Core records.
+- Teacher outside assigned class or revoked pilot school: deny marking, review and publication.
+- Parent without verified learner relationship: deny grade access.
+- Provisional marks: never return in learner/parent APIs, push notifications, caches or offline mobile storage.
+- Teacher correction: validate bounds, retain original proposal and record authorised actor, timestamp, reason and version; concurrent edits must not overwrite newer approval.
+- Callback replay: idempotent, authenticated and cannot overwrite teacher-approved results; acknowledge detailed contract only after durable persistence.
+- Render AI feedback as untrusted text or sanitised markup on both clients. Never execute generated HTML or links automatically.
+- Scan client bundles and mobile configuration for service credentials; Assess must not be publicly reachable from clients.
+- Test revoked access with existing sessions and cached data, not just fresh logins.
+ 
+Latest source checkpoint b364c9f; CI run 42 pending at time of writing. New multilingual and API privacy tests await verification. No production deployment or actual client authorization tests performed.
