@@ -2,7 +2,7 @@ import { coreRequest as request } from './helpers/coreRequest';
 import { createApp } from '../src/app';
 import * as queue from '../src/worker/queue';
 import { submissionsStore } from '../src/store/submissionsStore';
-import { prepareGradingTask } from '../src/grader/task';
+import { taskFingerprint } from '../src/grader/task';
 
 jest.mock('../src/worker/queue');
 jest.mock('../src/db/client');
@@ -27,9 +27,8 @@ describe('Submissions queueing', () => {
 
     await request(app).post('/api/assignments').send(assignment).expect(201);
 
-    const enqueueSpy = jest.spyOn(queue, 'enqueueGradingJob').mockImplementation(async (input) => {
-      const task = await prepareGradingTask(input);
-      await submissionsStore.createPending(input.id, task.requestHash);
+    const enqueueSpy = jest.spyOn(queue, 'enqueuePreparedGradingJob').mockImplementation(async (task) => {
+      await submissionsStore.createPending(task.submission.id, task.requestHash);
       return {} as any;
     });
 
@@ -37,7 +36,10 @@ describe('Submissions queueing', () => {
     const res = await request(app).post('/api/submissions').send(submission).expect(202);
 
     expect(res.body.submissionId).toBe(submission.id);
-    expect(enqueueSpy).toHaveBeenCalled();
+    expect(enqueueSpy).toHaveBeenCalledTimes(1);
+    const [task] = enqueueSpy.mock.calls[0];
+    expect(task.submission).toEqual(submission);
+    expect(task.requestHash).toBe(taskFingerprint(task.submission, task.assignment));
 
     const record = await submissionsStore.get(submission.id);
     expect(record).toBeDefined();

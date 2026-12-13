@@ -1,20 +1,17 @@
+// Jest-only module mapper. Production uses the installed BullMQ package.
 export class Queue {
-  constructor(_name: string, _opts?: any) {}
-  async add(_name: string, _data: any, _opts?: any) {
-    return {};
-  }
-  async getJob(_id: string) { return undefined; }
+  constructor(...args: unknown[]) { void args; }
+  async add(...args: unknown[]) { void args; return {}; }
+  async getJob(id: string) { void id; return undefined; }
 }
 
 export class Worker {
-  constructor(_name: string, _processor: any, _opts?: any) {}
-  on(_event: string, _cb: any) {
-    // noop for tests
-  }
+  constructor(...args: unknown[]) { void args; }
+  on(...args: unknown[]) { void args; }
 }
 
 export class QueueScheduler {
-  constructor(_name: string, _opts?: any) {}
+  constructor(...args: unknown[]) { void args; }
 }
 
-export type Job = any;
+export type Job = unknown;
