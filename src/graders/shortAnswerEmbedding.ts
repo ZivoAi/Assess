@@ -25,7 +25,7 @@ export class ShortAnswerEmbeddingGrader implements Grader {
         feedback: `Embedding similarity: ${sim.toFixed(3)} - ${correct ? 'Pass' : 'Fail'}`,
         requiresTeacherReview: true,
       };
-    } catch (e) {
+    } catch {
       throw new Error('Semantic scoring unavailable; no mark confirmed. Teacher review is required.');
     }
   }
