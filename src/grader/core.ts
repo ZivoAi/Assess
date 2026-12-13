@@ -14,7 +14,7 @@ export class GraderRegistry {
   }
 }
 
-export async function runGradingPipeline(questions: Question[], answers: Record<string, any>, registry: GraderRegistry, submissionId: string) {
+export async function runGradingPipeline(questions: Question[], answers: Record<string, unknown>, registry: GraderRegistry, submissionId: string) {
   if (!questions.length) throw new Error('No assessment questions; no mark confirmed. Teacher review is required.');
   // Validate all weights before any potentially paid grading call.
   const seen = new Set<string>();
@@ -82,5 +82,6 @@ export async function runGradingPipeline(questions: Question[], answers: Record<
 
 export function canAutoPublish(result: { requiresTeacherReview?: boolean; details: GradeDetail[] }): boolean {
   // Assess proposes grades only. Even deterministic marks require Core approval during the pilot.
+  void result;
   return false;
 }
