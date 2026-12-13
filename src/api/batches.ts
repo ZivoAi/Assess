@@ -1,7 +1,7 @@
 import express from 'express';
 import { createHash } from 'node:crypto';
 import { prepareGradingTask, GradingRequestError } from '../grader/task.js';
-import { enqueueGradingJob } from '../worker/queue.js';
+import { enqueuePreparedGradingJob } from '../worker/queue.js';
 import { batchStore } from '../store/batchStore.js';
 
 const router = express.Router();
@@ -30,9 +30,9 @@ router.post('/', async (req, res, next) => { try {
 
   // Register every member before any worker can report progress.
   for (const s of submissions) await batchStore.addSubmission(batchId, s.id);
-  for (const s of submissions) {
-    // Enqueue with batchId so the worker can notify progress
-    await enqueueGradingJob(s, { batchId });
+  for (const task of tasks) {
+    // Use the exact snapshot bound to the canonical batch identifier.
+    await enqueuePreparedGradingJob(task, { batchId });
   }
 
   res.status(202).json({ batchId, status: 'accepted', statusUrl: `/api/batches/${batchId}` });
