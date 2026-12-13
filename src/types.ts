@@ -4,6 +4,8 @@ export interface Question {
   id: string;
   type: QuestionType;
   prompt: string;
+  /** Optional server-owned question weight; legacy questions retain native grader scale. */
+  maxMarks?: number;
   // For MCQ
   options?: string[];
   correctOptionIndex?: number;
