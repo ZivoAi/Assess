@@ -33,3 +33,17 @@ jobs:
           npm run build
           npm test
           npm audit --omit=dev --audit-level=high
+
+      - name: Resolve missing lint toolchain in isolated candidate
+        if: ${{ always() }}
+        run: |
+          npm install --save-dev --ignore-scripts @typescript-eslint/parser@8 @typescript-eslint/eslint-plugin@8 eslint-config-prettier@9
+          git diff -- package.json package-lock.json > lint-toolchain-candidate.patch
+          npm run lint > lint-report.txt 2>&1 || { cat lint-report.txt; exit 1; }
+      - uses: actions/upload-artifact@v4
+        if: ${{ always() }}
+        with:
+          name: lint-toolchain-candidate
+          path: |
+            lint-toolchain-candidate.patch
+            lint-report.txt
