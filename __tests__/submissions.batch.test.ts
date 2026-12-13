@@ -40,5 +40,17 @@ describe('Batch submissions', () => {
     expect(b).toBeDefined();
     expect(b?.total).toBe(2);
     expect(Object.keys(b?.statuses || {}).length).toBe(2);
+    await batchStore.markCompleted(res.body.batchId, 's1', {
+      submissionId: 's1', requestHash: 'synthetic-private-fingerprint',
+      totalScore: 0, details: [], requiresTeacherReview: true,
+    });
+    const status = await request(app).get('/api/batches/' + res.body.batchId).expect(200);
+    expect(status.headers['cache-control']).toBe('no-store');
+    expect(status.body).not.toHaveProperty('callbackUrl');
+    expect(status.body.results.s1).not.toHaveProperty('requestHash');
+    expect(status.body.results.s1.requiresTeacherReview).toBe(true);
+    const retry = await request(app).post('/api/batches').send({ submissions: [...submissions].reverse() }).expect(202);
+    expect(retry.body.batchId).toBe(res.body.batchId);
+    await request(app).post('/api/batches').send({ id: 'arbitrary', submissions }).expect(409);
   });
 });
