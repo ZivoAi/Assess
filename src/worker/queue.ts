@@ -7,13 +7,13 @@ import { submissionsStore } from '../store/submissionsStore.js';
 import { batchStore } from '../store/batchStore.js';
 import { REDIS_URL } from '../config.js';
 import { coreGradeCallbackUrl, postGradeCallback } from '../integrations/gradeCallback.js';
-import type { GradeResult } from '../types.js';
+import type { GradeResult, Submission } from '../types.js';
 
 const connection = new IORedis(REDIS_URL, { maxRetriesPerRequest: null });
 
 export const gradingQueue = new Queue('grading', { connection });
 
-export async function enqueueGradingJob(submission: any, opts?: { batchId?: string }, questionSourceId?: string) {
+export async function enqueueGradingJob(submission: Submission, opts?: { batchId?: string }, questionSourceId?: string) {
   const task = await prepareGradingTask(submission, questionSourceId);
   return enqueuePreparedGradingJob(task, opts);
 }
