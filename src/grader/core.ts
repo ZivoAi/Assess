@@ -14,6 +14,13 @@ export class GraderRegistry {
 
 export async function runGradingPipeline(questions: Question[], answers: Record<string, any>, registry: GraderRegistry, submissionId: string) {
   if (!questions.length) throw new Error('No assessment questions; no mark confirmed. Teacher review is required.');
+  // Validate all weights before any potentially paid grading call.
+  for (const q of questions) {
+    if (q.maxMarks !== undefined && (typeof q.maxMarks !== 'number' ||
+        !Number.isFinite(q.maxMarks) || q.maxMarks <= 0 || q.maxMarks > 10000)) {
+      throw new Error('Invalid question weight; no mark confirmed. Teacher review is required.');
+    }
+  }
   const details: GradeDetail[] = [];
   let total = 0;
   let max = 0;
@@ -31,9 +38,12 @@ export async function runGradingPipeline(questions: Question[], answers: Record<
         (d.requiresTeacherReview !== undefined && typeof d.requiresTeacherReview !== 'boolean')) {
       throw new Error('Invalid grading result; no mark confirmed. Teacher review is required.');
     }
-    details.push(d);
-    total += d.score;
-    max += d.maxScore;
+    const weighted = q.maxMarks === undefined ? d : {
+      ...d, score: (d.score / d.maxScore) * q.maxMarks, maxScore: q.maxMarks,
+    };
+    details.push(weighted);
+    total += weighted.score;
+    max += weighted.maxScore;
     if (!Number.isFinite(total) || !Number.isFinite(max)) {
       throw new Error('Invalid grading totals; no mark confirmed. Teacher review is required.');
     }
