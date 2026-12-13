@@ -3,23 +3,35 @@ import { GradingRequestError } from '../grader/task.js';
 
 type Status = 'pending' | 'completed' | 'failed';
 
+interface BatchRow {
+  id: string;
+  total: number;
+  completed_count: number;
+  failed_count: number;
+  callback_url: string | null;
+  submission_statuses: Record<string, Status> | null;
+  submission_results: Record<string, unknown> | null;
+}
+
 interface BatchEntry {
   batchId: string;
   total: number;
   completedCount: number;
   failedCount: number;
   statuses: Record<string, Status>;
-  results: Record<string, any>;
+  results: Record<string, unknown>;
   callbackUrl?: string;
 }
 
-async function notifyCallback(_url: string, _payload: any): Promise<void> {
+async function notifyCallback(url: string, payload: unknown): Promise<void> {
+  void url;
+  void payload;
   // No Core batch-progress receiver is registered. Never send learner-bearing
   // progress to a caller-provided URL or silently pretend it was delivered.
   throw new GradingRequestError(409, 'BATCH_CALLBACK_UNAVAILABLE', 'Legacy batch callbacks require review; use the protected status endpoint');
 }
 
-function rowToBatch(row: any): BatchEntry {
+function rowToBatch(row: BatchRow): BatchEntry {
   return {
     batchId: row.id,
     total: row.total,
@@ -33,7 +45,7 @@ function rowToBatch(row: any): BatchEntry {
 
 export const batchStore = {
   async createBatch(batchId: string, total: number, callbackUrl?: string): Promise<BatchEntry> {
-    const { rows } = await pool.query<any>(
+    const { rows } = await pool.query<BatchRow>(
       `INSERT INTO batches (id, total, callback_url)
        VALUES ($1, $2, $3)
        ON CONFLICT (id) DO UPDATE SET id = batches.id
@@ -51,7 +63,7 @@ export const batchStore = {
   },
 
   async addSubmission(batchId: string, submissionId: string): Promise<void> {
-    const { rows } = await pool.query<any>(
+    const { rows } = await pool.query<BatchRow>(
       `UPDATE batches
        SET submission_statuses = jsonb_set(submission_statuses, $2::text[], '"pending"'::jsonb, true),
            submission_ids = submission_ids || to_jsonb($3::text)
@@ -72,8 +84,8 @@ export const batchStore = {
     }
   },
 
-  async markCompleted(batchId: string, submissionId: string, result: any): Promise<BatchEntry> {
-    const { rows } = await pool.query<any>(
+  async markCompleted(batchId: string, submissionId: string, result: unknown): Promise<BatchEntry> {
+    const { rows } = await pool.query<BatchRow>(
       `UPDATE batches
        SET completed_count = completed_count + 1,
            failed_count = GREATEST(0, failed_count - CASE WHEN submission_statuses #>> $2::text[] = 'failed' THEN 1 ELSE 0 END),
@@ -111,7 +123,7 @@ export const batchStore = {
   },
 
   async markFailed(batchId: string, submissionId: string, error: string): Promise<BatchEntry> {
-    const { rows } = await pool.query<any>(
+    const { rows } = await pool.query<BatchRow>(
       `UPDATE batches
        SET failed_count = failed_count + 1,
            submission_statuses = jsonb_set(submission_statuses, $2::text[], '"failed"'::jsonb, true),
@@ -149,7 +161,7 @@ export const batchStore = {
   },
 
   async get(batchId: string): Promise<BatchEntry | undefined> {
-    const { rows } = await pool.query<any>(
+    const { rows } = await pool.query<BatchRow>(
       'SELECT * FROM batches WHERE id = $1',
       [batchId],
     );
