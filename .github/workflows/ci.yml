@@ -42,7 +42,9 @@ jobs:
 
       - name: Install isolated workflow test dependencies
         if: ${{ always() }}
-        run: sudo apt-get update && sudo apt-get install -y postgresql redis-server
+        run: |
+          sudo apt-get update && sudo apt-get install -y postgresql redis-server
+          echo "$(pg_config --bindir)" >> "$GITHUB_PATH"
 
       - name: Verify grading workflow
         if: ${{ always() }}
