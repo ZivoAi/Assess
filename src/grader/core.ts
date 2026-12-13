@@ -17,7 +17,14 @@ export class GraderRegistry {
 export async function runGradingPipeline(questions: Question[], answers: Record<string, any>, registry: GraderRegistry, submissionId: string) {
   if (!questions.length) throw new Error('No assessment questions; no mark confirmed. Teacher review is required.');
   // Validate all weights before any potentially paid grading call.
+  const seen = new Set<string>();
   for (const q of questions) {
+    if (!q || typeof q.id !== 'string' || !q.id.trim() || seen.has(q.id) ||
+        !['mcq', 'short', 'essay'].includes(q.type) || !registry.get(q.type) ||
+        (q.markingScheme !== undefined && q.type !== 'essay')) {
+      throw new Error('Invalid or unsupported assessment question; no mark confirmed. Teacher review is required.');
+    }
+    seen.add(q.id);
     if (q.maxMarks !== undefined && (typeof q.maxMarks !== 'number' ||
         !Number.isFinite(q.maxMarks) || q.maxMarks <= 0 || q.maxMarks > 10000)) {
       throw new Error('Invalid question weight; no mark confirmed. Teacher review is required.');
