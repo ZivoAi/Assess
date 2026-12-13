@@ -11,7 +11,7 @@ export interface Question {
   options?: string[];
   correctOptionIndex?: number;
   // For short/essay rubrics
-  rubric?: any;
+  rubric?: Record<string, unknown>;
 }
 
 export interface Assignment {
@@ -24,7 +24,7 @@ export interface Submission {
   id: string;
   assignmentId: string;
   studentId: string;
-  answers: Record<string, any>; // questionId -> answer
+  answers: Record<string, unknown>; // questionId -> answer
 }
 
 export interface GradeDetail {
@@ -46,6 +46,6 @@ export interface GradeResult {
   requiresTeacherReview?: boolean;
 }
 
-export interface Grader<TQuestion = any, TAnswer = any> {
+export interface Grader<TQuestion = Question, TAnswer = unknown> {
   grade(question: TQuestion, answer: TAnswer): Promise<GradeDetail>;
 }
