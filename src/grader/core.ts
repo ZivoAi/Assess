@@ -58,10 +58,11 @@ export async function runGradingPipeline(questions: Question[], answers: Record<
     submissionId,
     totalScore: total,
     details,
-    requiresTeacherReview: details.some(detail => detail.requiresTeacherReview === true),
+    requiresTeacherReview: true, // Pilot: Core owns final teacher approval.
   };
 }
 
 export function canAutoPublish(result: { requiresTeacherReview?: boolean; details: GradeDetail[] }): boolean {
-  return result.requiresTeacherReview !== true && !result.details.some(detail => detail.requiresTeacherReview === true);
+  // Assess proposes grades only. Even deterministic marks require Core approval during the pilot.
+  return false;
 }
