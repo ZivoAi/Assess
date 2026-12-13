@@ -25,9 +25,18 @@ export async function runGradingPipeline(questions: Question[], answers: Record<
     }
     const answer = answers[q.id];
     const d = await grader.grade(q, answer);
+    if (!d || d.questionId !== q.id || typeof d.correct !== 'boolean' ||
+        !Number.isFinite(d.score) || !Number.isFinite(d.maxScore) ||
+        d.maxScore <= 0 || d.score < 0 || d.score > d.maxScore ||
+        (d.requiresTeacherReview !== undefined && typeof d.requiresTeacherReview !== 'boolean')) {
+      throw new Error('Invalid grading result; no mark confirmed. Teacher review is required.');
+    }
     details.push(d);
     total += d.score;
     max += d.maxScore;
+    if (!Number.isFinite(total) || !Number.isFinite(max)) {
+      throw new Error('Invalid grading totals; no mark confirmed. Teacher review is required.');
+    }
   }
 
   return {
