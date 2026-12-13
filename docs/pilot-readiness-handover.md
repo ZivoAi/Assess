@@ -47,3 +47,6 @@ Review PR #5 MCQ key validation first, including inline webhook snapshots and as
 - Test revoked access with existing sessions and cached data, not just fresh logins.
  
 Latest source checkpoint b364c9f; CI run 42 pending at time of writing. New multilingual and API privacy tests await verification. No production deployment or actual client authorization tests performed.
+
+## Latest verified source checkpoint
+Head b364c9f958a4f30a499d43413c32a3ae6ca3197f: CI run 42 passed build, 87 Jest tests across 17 suites, 12 Core contracts, 5 schema tests and isolated PostgreSQL/Redis workflow. Production audit remains failed (12 findings). Candidate run 7 passed the same 104 tests and production high-severity audit threshold (3 moderate findings remain); candidate lockfile is not committed. ESLint remains unresolved. Do not treat these results as combined PR or live client acceptance. Next agent must apply and verify candidate, fix lint, reconcile PRs 5/6/7, test combined tree, enforce Core authorization and school-directed retention, and obtain teacher marking acceptance before activation.
