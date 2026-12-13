@@ -29,3 +29,31 @@ export function validateMarkingScheme(value: unknown, maxMarks: number): Marking
   if (Math.abs(total - maxMarks) > 1e-9) throw invalid();
   return { criteria: checked };
 }
+
+export interface CriterionAward {
+  criterionId: string;
+  score: number;
+  feedback?: string;
+}
+
+/** Untrusted proposed awards must cover each criterion exactly once. */
+export function validateCriterionAwards(scheme: MarkingScheme, value: unknown): {
+  awards: CriterionAward[]; totalScore: number; requiresTeacherReview: true;
+} {
+  const invalid = () => new Error('Invalid criterion awards; no mark confirmed. Teacher review is required.');
+  if (!Array.isArray(value) || value.length !== scheme.criteria.length) throw invalid();
+  const limits = new Map(scheme.criteria.map(c => [c.id, c.maxMarks]));
+  const seen = new Set<string>();
+  let totalScore = 0;
+  const awards = value.map(a => {
+    if (!a || typeof a.criterionId !== 'string' || !limits.has(a.criterionId) ||
+        seen.has(a.criterionId) || typeof a.score !== 'number' || !Number.isFinite(a.score) ||
+        a.score < 0 || a.score > limits.get(a.criterionId)! ||
+        (a.feedback !== undefined && (typeof a.feedback !== 'string' || a.feedback.length > 4000))) throw invalid();
+    seen.add(a.criterionId);
+    totalScore += a.score;
+    return { criterionId: a.criterionId, score: a.score, ...(a.feedback === undefined ? {} : { feedback: a.feedback }) };
+  });
+  if (!Number.isFinite(totalScore)) throw invalid();
+  return { awards, totalScore, requiresTeacherReview: true };
+}
