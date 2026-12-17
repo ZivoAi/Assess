@@ -20,7 +20,7 @@ describe('Batch submissions', () => {
   });
 
   it('creates a batch and enqueues jobs', async () => {
-    const enqueueSpy = jest.spyOn(queue, 'enqueuePreparedGradingJob').mockResolvedValue({} as any);
+    const enqueueSpy = jest.spyOn(queue, 'enqueuePreparedGradingJob').mockResolvedValue({} as Awaited<ReturnType<typeof queue.enqueuePreparedGradingJob>>);
     await request(app).post('/api/assignments').send({
       id: 'a1', title: 'Synthetic', questions: [{ id: 'q1', type: 'mcq', prompt: 'Synthetic', options: ['A'], correctOptionIndex: 0 }],
     }).expect(201);

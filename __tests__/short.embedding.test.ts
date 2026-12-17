@@ -34,7 +34,7 @@ describe('ShortAnswerEmbeddingGrader', () => {
   });
 
   it('requires review rather than inventing a lexical mark on embedding failure', async () => {
-    (embeddings.getEmbedding as jest.Mock).mockImplementation(async (t: string) => {
+    (embeddings.getEmbedding as jest.Mock).mockImplementation(async () => {
       throw new Error('API error');
     });
 

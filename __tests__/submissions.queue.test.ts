@@ -29,7 +29,7 @@ describe('Submissions queueing', () => {
 
     const enqueueSpy = jest.spyOn(queue, 'enqueuePreparedGradingJob').mockImplementation(async (task) => {
       await submissionsStore.createPending(task.submission.id, task.requestHash);
-      return {} as any;
+      return {} as Awaited<ReturnType<typeof queue.enqueuePreparedGradingJob>>;
     });
 
     const submission = { id: 's-e1', assignmentId: 'a-essay', studentId: 'stu1', answers: { q1: 'My essay' } };
