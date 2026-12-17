@@ -1,11 +1,13 @@
+import { assertAssessmentLanguage } from '../grader/languagePolicy.js';
 import { Grader, GradeDetail, Question } from '../types.js';
 import { gradeEssayWithCore } from '../llm/openai.js';
 
 import { requestStructuredGrade } from '../llm/structuredGrading.js';
 import { validateMarkingScheme } from '../grader/markingScheme.js';
 
-export class EssayGrader implements Grader<Pick<Question, 'id' | 'prompt' | 'rubric' | 'markingScheme' | 'maxMarks'> & { language?: 'en' | 'sn' | 'nd'; feedbackLanguage?: 'en' | 'sn' | 'nd' }, unknown> {
-  async grade(question: Pick<Question, 'id' | 'prompt' | 'rubric' | 'markingScheme' | 'maxMarks'> & { language?: 'en' | 'sn' | 'nd'; feedbackLanguage?: 'en' | 'sn' | 'nd' }, answer: unknown): Promise<GradeDetail> {
+export class EssayGrader implements Grader<Pick<Question, 'id' | 'prompt' | 'rubric' | 'markingScheme' | 'maxMarks' | 'language' | 'feedbackLanguage'>, unknown> {
+  async grade(question: Pick<Question, 'id' | 'prompt' | 'rubric' | 'markingScheme' | 'maxMarks' | 'language' | 'feedbackLanguage'>, answer: unknown): Promise<GradeDetail> {
+    assertAssessmentLanguage('essay', question);
     const text = String(answer ?? '');
     if (question.markingScheme !== undefined) {
       const maxMarks = question.maxMarks ?? NaN;

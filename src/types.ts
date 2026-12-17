@@ -7,6 +7,9 @@ export interface Question {
   /** Optional server-owned question weight; legacy questions retain native grader scale. */
   maxMarks?: number;
   markingScheme?: import('./grader/markingScheme.js').MarkingScheme;
+  /** Server-owned assessment snapshot metadata, never a learner preference. */
+  language?: 'en' | 'sn' | 'nd';
+  feedbackLanguage?: 'en' | 'sn' | 'nd';
   // For MCQ
   options?: string[];
   correctOptionIndex?: number;

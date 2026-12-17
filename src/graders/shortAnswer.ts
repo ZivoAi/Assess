@@ -1,3 +1,4 @@
+import { assertAssessmentLanguage } from '../grader/languagePolicy.js';
 import { Grader, GradeDetail } from '../types.js';
 import { getEmbedding, cosineSimilarity } from '../llm/embeddings.js';
 
@@ -28,7 +29,8 @@ export class ShortAnswerGrader implements Grader {
     this.useEmbeddings = useEmbeddings;
   }
 
-  async grade(question: { id: string; rubric?: { modelAnswer?: unknown; useEmbeddings?: boolean } }, answer: unknown): Promise<GradeDetail> {
+  async grade(question: { id: string; rubric?: { modelAnswer?: unknown; useEmbeddings?: boolean }; language?: unknown; feedbackLanguage?: unknown }, answer: unknown): Promise<GradeDetail> {
+    assertAssessmentLanguage('short', question);
     const modelAnswer = question.rubric?.modelAnswer;
     if (typeof modelAnswer !== 'string' || !modelAnswer.trim()) {
       throw new Error('Invalid short-answer marking key; no mark confirmed. Teacher review is required.');

@@ -1,3 +1,5 @@
+import { EssayGrader } from '../src/graders/essay';
+import { ShortAnswerGrader } from '../src/graders/shortAnswer';
 import { GraderRegistry, runGradingPipeline } from '../src/grader/core';
 import { Question } from '../src/types';
 
@@ -37,4 +39,12 @@ describe('Pilot language preflight', () => {
     await expect(runGradingPipeline([{ ...base, ...patch } as Question], {}, registry, 'synthetic')).rejects.toThrow(/no mark confirmed/);
     expect(grade).not.toHaveBeenCalled();
   });
+});
+
+it('rejects direct grader calls that would bypass structured language preflight', async () => {
+  process.env.ZIVO_LANGUAGE_ENABLED = 'true';
+  await expect(new EssayGrader().grade({id:'q',prompt:'Synthetic',language:'sn'},'Mvura')).rejects.toThrow(/no mark confirmed/);
+  await expect(new ShortAnswerGrader().grade({id:'q',language:'nd',rubric:{modelAnswer:'Amanzi'}},'Amanzi')).rejects.toThrow(/no mark confirmed/);
+  process.env.ZIVO_LANGUAGE_ENABLED = 'false';
+  await expect(new EssayGrader().grade({...base,language:'sn'},'')).rejects.toThrow(/no mark confirmed/);
 });
