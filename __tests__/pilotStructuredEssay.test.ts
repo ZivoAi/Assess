@@ -13,7 +13,12 @@ const question = { id: 'q', prompt: 'Synthetic', maxMarks: 4, markingScheme: sch
 const response = { criteriaContract: 'assessment-criteria-v1', requiresTeacherReview: true, feedback: 'Synthetic feedback', criterionAwards: [{ criterionId: 'a', score: 2 }] };
 
 describe('Structured essay pilot', () => {
-  beforeEach(() => jest.resetAllMocks());
+  const previousLanguageFlag = process.env.ZIVO_LANGUAGE_ENABLED;
+  beforeEach(() => { jest.resetAllMocks(); process.env.ZIVO_LANGUAGE_ENABLED = 'true'; });
+  afterEach(() => {
+    if (previousLanguageFlag === undefined) delete process.env.ZIVO_LANGUAGE_ENABLED;
+    else process.env.ZIVO_LANGUAGE_ENABLED = previousLanguageFlag;
+  });
   it('preserves original evidence and language metadata', async () => {
     (requestStructuredGrade as jest.Mock).mockResolvedValue(parseStructuredGradingResponse(response, scheme, 4));
     const result = await new EssayGrader().grade(question, '  Amanzi  ');
