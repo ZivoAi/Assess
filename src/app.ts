@@ -42,6 +42,7 @@ import express from 'express';
 
     app.get('/health', (_req, res) => res.send('ok'));
     app.use((error: unknown, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
+      void _next; // Express requires the four-argument error handler signature.
       if (error instanceof GradingRequestError) return res.status(error.status).json({ error: error.message, code: error.code });
       return res.status(502).json({ error: 'Assessment service could not complete this request' });
     });
