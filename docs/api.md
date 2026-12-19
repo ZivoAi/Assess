@@ -5,6 +5,16 @@ POST /api/assignments
 Body: Assignment JSON
 Response: 201 Created with assignment
 
+Response: 400 `{ "error": "INVALID_ASSIGNMENT", "message": "...", "questionId": "..." }` when
+the assignment could not be marked later. Nothing is stored. It is refused when:
+- the body is not an object, or `id` is missing or blank, or `questions` is not a list;
+- a question is not an object, has no id, repeats another question's id, or has a `type`
+  other than `mcq`, `short`, `essay` or `code`;
+- a `mcq` question has no non-empty list of text `options`, or its `correctOptionIndex` is not
+  a whole number from 0 that points at one of the options.
+
+The message names the question by id and never repeats its text.
+
 Example:
 
 curl -X POST http://localhost:3000/api/assignments \
