@@ -29,7 +29,7 @@ describe('MCQGrader', () => {
 
   it('sends a question with no usable answer key to a teacher instead of marking it', async () => {
     const grader = new MCQGrader();
-    const keys: any[] = [undefined, null, -1, 1.5, 'b', NaN, 2];
+    const keys: unknown[] = [undefined, null, -1, 1.5, 'b', NaN, 2];
     for (const correctOptionIndex of keys) {
       for (const answer of [undefined, 0, 2, 'b']) {
         const r = await grader.grade({ id: 'q1', options: ['a', 'b'], correctOptionIndex }, answer);

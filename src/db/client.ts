@@ -20,6 +20,6 @@ export const pool = new Pool({
   connectionTimeoutMillis: 5_000,
 });
 
-pool.on('error', (err) => {
+pool.on('error', () => {
   console.error('Unexpected error on idle Assess database client');
 });

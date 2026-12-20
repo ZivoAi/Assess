@@ -8,7 +8,7 @@ assert.equal(process.env.ZIVOPAL_CORE_URL, 'https://core.fixture.invalid');
 assert.equal(process.env.NODE_ENV, 'test');
 const nativeFetch = global.fetch;
 let server, worker, gradingQueue, pool, code = 0, modelCalls = 0, callbackCalls = 0;
-let failDelivery = true, failModel = false, holdModel = null, callbackBody;
+let failDelivery = true, failModel = false, holdModel = null, callbackBody, detailedAck = false, structuredRequest;
 global.fetch = async (input, options) => {
   const url = new URL(input);
   assert.equal(url.origin, 'https://core.fixture.invalid', 'External requests are forbidden');
@@ -17,11 +17,22 @@ global.fetch = async (input, options) => {
     modelCalls++;
     if (holdModel) await holdModel;
     if (failModel) throw new Error('synthetic-private-provider-detail');
+    const prompt = JSON.parse(JSON.parse(options.body).prompt);
+    if (prompt.criteriaContract === 'assessment-criteria-v1') {
+      structuredRequest = prompt;
+      return new Response(JSON.stringify({
+        criteriaContract:'assessment-criteria-v1',languageContract:'assessment-language-v1',requiresTeacherReview:true,
+        criterionAwards:[{criterionId:'criterion-1',score:1}],feedback:'Synthetic reviewed-language feedback'
+      }));
+    }
     return new Response(JSON.stringify({ score: 0.75, feedback: 'Synthetic feedback', requiresTeacherReview: true }));
   }
   assert.equal(url.pathname, '/api/grades/callback');
   callbackCalls++; callbackBody = JSON.parse(options.body);
-  return new Response(JSON.stringify({ accepted: true }), { status: failDelivery ? 500 : 200 });
+  const ack=callbackBody.gradingContract === 'assessment-result-v1' && detailedAck
+    ? {gradingContract:'assessment-result-v1',submissionId:callbackBody.submissionId,accepted:true,published:false}
+    : {accepted:true};
+  return new Response(JSON.stringify(ack), { status: failDelivery ? 500 : 200 });
 };
 const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
 async function until(check) {
@@ -118,6 +129,44 @@ async function main() {
   assert.equal(modelCalls, 4);
   assert.equal((await submissionsStore.get(input.id)).result.totalScore, 0.75);
   console.log('PASS edited assignments use immutable question snapshots for new submissions without changing saved grades');
+
+  // Versioned multilingual ingress: no accepted job without enabled contract and reviewed teacher criteria.
+  const languagePayload={...webhook,submissionId:'synthetic-reviewed-locale',questions:[{
+    id:'q1',type:'essay',prompt:'Synthetic original question',language:'sn',feedbackLanguage:'sn',maxMarks:2,
+    markingScheme:{criteria:[{id:'criterion-1',description:'Synthetic teacher criterion',maxMarks:2}]}
+  }]};
+  const languagePath='/api/integrations/zivopal/multilingual-webhook';
+  delete process.env.ZIVO_LANGUAGE_ENABLED;
+  delete process.env.ASSESS_STRUCTURED_GRADING_ENABLED;
+  delete process.env.ASSESS_DETAILED_DELIVERY_ENABLED;
+  assert.equal((await call(languagePath,languagePayload,false)).status,401);
+  assert.equal((await call(languagePath,languagePayload)).status,409);
+  assert.equal(await submissionsStore.get(languagePayload.submissionId),undefined);
+  Object.assign(process.env,{ZIVO_LANGUAGE_ENABLED:'true',ASSESS_STRUCTURED_GRADING_ENABLED:'true',ASSESS_DETAILED_DELIVERY_ENABLED:'true'});
+  assert.equal((await call(languagePath,{...languagePayload,questions:[{...languagePayload.questions[0],markingScheme:undefined}]})).status,409);
+  assert.equal((await call('/api/integrations/zivopal/webhook',languagePayload)).status,409);
+  assert.equal(await submissionsStore.get(languagePayload.submissionId),undefined);
+  assert.equal(modelCalls,4);
+  detailedAck=false;
+  const firstLocale=await Promise.all([call(languagePath,languagePayload),call(languagePath,languagePayload)]);
+  assert.deepEqual(firstLocale.map(r=>r.status),[202,202]);
+  const localeJob=createHash('sha256').update(languagePayload.submissionId).digest('hex');
+  await until(async()=>(await (await gradingQueue.getJob(localeJob))?.getState())==='failed');
+  const localeResult=await submissionsStore.get(languagePayload.submissionId);
+  assert.equal(localeResult.status,'completed');assert.equal(localeResult.result.totalScore,1);assert.ok(localeResult.error);
+  assert.equal(modelCalls,5);assert.equal(structuredRequest.assessmentLanguage,'sn');
+  assert.equal(structuredRequest.feedbackLanguage,'sn');assert.equal(structuredRequest.question,'Synthetic original question');
+  assert.deepEqual(structuredRequest.markingScheme,languagePayload.questions[0].markingScheme);
+  assert.equal(callbackBody.published,false);assert.equal(callbackBody.requiresTeacherReview,true);
+  assert.equal(callbackBody.gradingContract,'assessment-result-v1');assert.equal(callbackBody.rawScore,1);
+  assert.deepEqual(callbackBody.details[0].criterionAwards,[{criterionId:'criterion-1',score:1}]);
+  detailedAck=true;
+  assert.equal((await call(languagePath,languagePayload)).status,202);
+  await until(async()=>!(await submissionsStore.get(languagePayload.submissionId)).error);
+  assert.equal(modelCalls,5);
+  assert.equal((await call(languagePath,{...languagePayload,questions:[{...languagePayload.questions[0],language:'nd'}]})).status,409);
+  console.log('PASS real multilingual ingress/worker: preflight, immutable teacher scheme, duplicate protection, detailed acknowledgement and no repeated paid grading');
+
 }
 main().catch(error => { code = 1; console.error(error); }).finally(async () => {
   await worker?.close(); await gradingQueue?.close(); await pool?.end();
