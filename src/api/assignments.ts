@@ -1,6 +1,7 @@
 import express from 'express';
 import { Assignment } from '../types.js';
 import { pool } from '../db/client.js';
+import { validateAssignment } from './assignmentValidation.js';
 
 const router = express.Router();
 
@@ -33,6 +34,12 @@ export async function getAllAssignments(): Promise<Assignment[]> {
 // --- Routes ---
 
 router.post('/', async (req, res) => {
+  // Refuse what cannot be marked later (for example a multiple-choice question with no
+  // answer key), so it is caught here instead of at grading time.
+  const checked = validateAssignment(req.body);
+  if (!checked.ok) {
+    return res.status(400).json({ error: 'INVALID_ASSIGNMENT', message: checked.message, questionId: checked.questionId });
+  }
   const a: Assignment = req.body;
   await setAssignment(a);
   res.status(201).json(a);
