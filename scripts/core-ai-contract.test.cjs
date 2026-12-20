@@ -59,7 +59,7 @@ test('actual essay pipeline keeps partial credit and requires teacher publicatio
   assert.equal(result.details[0].feedback, 'Synthetic review feedback');
   assert.equal(result.requiresTeacherReview, true);
   assert.equal(canAutoPublish(result), false);
-  assert.equal(canAutoPublish({ details: [{ score: 1, maxScore: 1 }] }), true);
+  assert.equal(canAutoPublish({ details: [{ score: 1, maxScore: 1 }] }), false);
 });
 test('essay failure cannot silently become a keyword-derived mark', async () => {
   const load = modules(async () => ({ ok: false }));

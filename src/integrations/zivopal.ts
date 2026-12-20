@@ -8,7 +8,7 @@ import { canonicalJson, GradingRequestError } from '../grader/task.js';
 export const zivopalRouter = express.Router();
 
 zivopalRouter.post('/webhook', requireCoreServiceKey, async (req: Request, res: Response, next) => { try {
-  const { submissionId, assignmentId, studentId, answers, callbackUrl, questions } = req.body;
+  const { submissionId, assignmentId, studentId, answers, questions } = req.body;
 
   if (!submissionId || !assignmentId) {
     return res.status(400).json({ error: 'submissionId and assignmentId are required' });
@@ -34,7 +34,6 @@ zivopalRouter.post('/webhook', requireCoreServiceKey, async (req: Request, res: 
         assignmentId,
         studentId,
         answers: answers || {},
-        callbackUrl,
       },
       undefined,
       questionSourceId,

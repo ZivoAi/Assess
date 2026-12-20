@@ -4,11 +4,14 @@ export interface Question {
   id: string;
   type: QuestionType;
   prompt: string;
+  /** Optional server-owned question weight; legacy questions retain native grader scale. */
+  maxMarks?: number;
+  markingScheme?: import('./grader/markingScheme.js').MarkingScheme;
   // For MCQ
   options?: string[];
   correctOptionIndex?: number;
   // For short/essay rubrics
-  rubric?: any;
+  rubric?: Record<string, unknown>;
 }
 
 export interface Assignment {
@@ -21,7 +24,7 @@ export interface Submission {
   id: string;
   assignmentId: string;
   studentId: string;
-  answers: Record<string, any>; // questionId -> answer
+  answers: Record<string, unknown>; // questionId -> answer
 }
 
 export interface GradeDetail {
@@ -30,6 +33,7 @@ export interface GradeDetail {
   score: number;
   maxScore: number;
   feedback?: string;
+  criterionAwards?: import('./grader/markingScheme.js').CriterionAward[];
   requiresTeacherReview?: boolean;
 }
 
@@ -42,6 +46,6 @@ export interface GradeResult {
   requiresTeacherReview?: boolean;
 }
 
-export interface Grader<TQuestion = any, TAnswer = any> {
+export interface Grader<TQuestion = Question, TAnswer = unknown> {
   grade(question: TQuestion, answer: TAnswer): Promise<GradeDetail>;
 }

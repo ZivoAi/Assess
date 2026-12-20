@@ -1,4 +1,4 @@
-import { Grader } from '../types.js';
+import { Grader, Question } from '../types.js';
 import { GradeDetail } from '../types.js';
 
 /** A usable key is a whole number that points at one of the options (when options are given). */
@@ -9,7 +9,7 @@ export function validKey(question: any): boolean {
 }
 
 export class MCQGrader implements Grader {
-  async grade(question: any, answer: any): Promise<GradeDetail> {
+  async grade(question: Pick<Question, 'id' | 'correctOptionIndex'>, answer: unknown): Promise<GradeDetail> {
     const maxScore = 1;
     // Without a usable key nothing can be confirmed, so a blank answer must not
     // match a missing key. A teacher decides; no mark is given in the meantime.
