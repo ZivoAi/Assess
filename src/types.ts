@@ -4,6 +4,9 @@ export interface Question {
   id: string;
   type: QuestionType;
   prompt: string;
+  /** Server-owned assessment snapshot metadata, not learner preferences. */
+  language?: 'en' | 'sn' | 'nd';
+  feedbackLanguage?: 'en' | 'sn' | 'nd';
   // For MCQ
   options?: string[];
   correctOptionIndex?: number;

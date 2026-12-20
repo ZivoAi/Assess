@@ -32,7 +32,7 @@ test('outages and malformed scores never become a mark', async () => {
   }
 });
 
-function modules(fetch, config = { ZIVOPAL_CORE_URL: 'https://core.test', ZIVOPAL_SERVICE_KEY: 'synthetic-key' }) {
+function modules(fetch, config = { ZIVOPAL_CORE_URL: 'https://core.test', ZIVOPAL_SERVICE_KEY: 'synthetic-key' }, env = {}) {
   const cache = new Map();
   function load(filename) {
     if (filename.endsWith('/config.ts')) return config;
@@ -41,12 +41,31 @@ function modules(fetch, config = { ZIVOPAL_CORE_URL: 'https://core.test', ZIVOPA
     cache.set(filename, exports);
     const source = fs.readFileSync(filename, 'utf8');
     const code = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText;
-    vm.runInNewContext(code, { exports, URL, AbortSignal, fetch, Buffer,
+    vm.runInNewContext(code, { exports, URL, AbortSignal, fetch, Buffer, process: { env },
       require: relative => relative === 'node:crypto' ? require('node:crypto') : load(path.resolve(path.dirname(filename), relative).replace(/\.js$/, '.ts')) });
     return exports;
   }
   return file => load(path.join(__dirname, '../src', file));
 }
+test('multilingual essay preserves original evidence and requires Core language support', async () => {
+  const question = { id: 'q', type: 'essay', prompt: 'Chii chinonzi mvura?', rubric: { modelAnswer: 'Mvura' }, language: 'sn', feedbackLanguage: 'nd' };
+  const answer = '  Mvura.  ';
+  let acknowledged = false;
+  const load = modules(async (_url, init) => {
+    assert.deepEqual(JSON.parse(JSON.parse(init.body).prompt), {
+      question: question.prompt, rubric: question.rubric, studentAnswer: answer,
+      assessmentLanguage: 'sn', feedbackLanguage: 'nd',
+    });
+    return { ok: true, json: async () => ({ score: 0.4, feedback: 'Synthetic review', requiresTeacherReview: true,
+      ...(acknowledged ? { languageContract: 'assessment-language-v1' } : {}) }) };
+  }, undefined, { ZIVO_LANGUAGE_ENABLED: 'true' });
+  const grader = new (load('graders/essay.ts').EssayGrader)();
+  await assert.rejects(grader.grade(question, answer), /no mark confirmed/);
+  acknowledged = true;
+  assert.equal((await grader.grade(question, answer)).requiresTeacherReview, true);
+  const disabled = modules(() => assert.fail('No network'))('graders/essay.ts');
+  await assert.rejects(new disabled.EssayGrader().grade(question, answer), /teacher review required/);
+});
 test('actual essay pipeline keeps partial credit and requires teacher publication', async () => {
   const load = modules(async () => ({ ok: true, json: async () => ({ score: 0.4, feedback: 'Synthetic review feedback', requiresTeacherReview: true }) }));
   const { GraderRegistry, runGradingPipeline, canAutoPublish } = load('grader/core.ts');
@@ -80,6 +99,10 @@ test('semantic short scoring routes embeddings through Core and never silently c
   assert.equal(result.requiresTeacherReview, true);
   const failed = modules(async () => ({ ok: false }))('graders/shortAnswer.ts');
   await assert.rejects(new failed.ShortAnswerGrader(0.6, true).grade({ id: 'q', rubric: { modelAnswer: 'Synthetic' } }, 'Synthetic'), /no mark confirmed/);
+});
+test('multilingual short answers do not enter English lexical scoring or unreviewed semantic scoring', async () => {
+  const { ShortAnswerGrader } = modules(() => assert.fail('No paid request'))('graders/shortAnswer.ts');
+  await assert.rejects(new ShortAnswerGrader().grade({id:'q',language:'nd',rubric:{modelAnswer:'Amanzi'}}, 'Amanzi'), /no mark confirmed/);
 });
 test('unsupported question types cannot fabricate zero marks', async () => {
   const { GraderRegistry, runGradingPipeline } = modules(() => assert.fail('No paid request'))('grader/core.ts');

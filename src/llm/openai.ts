@@ -1,6 +1,6 @@
 import { ZIVOPAL_CORE_URL, ZIVOPAL_SERVICE_KEY } from '../config.js';
 
-export async function gradeEssayWithCore(prompt: string): Promise<{ score: number; feedback: string }> {
+export async function gradeEssayWithCore(prompt: string, requireLanguageContract = false): Promise<{ score: number; feedback: string }> {
   if (!ZIVOPAL_CORE_URL || !ZIVOPAL_SERVICE_KEY) {
     throw new Error('Core AI grading requires ZIVOPAL_CORE_URL and ZIVOPAL_SERVICE_KEY');
   }
@@ -15,9 +15,10 @@ export async function gradeEssayWithCore(prompt: string): Promise<{ score: numbe
       body: JSON.stringify({ prompt }), signal: AbortSignal.timeout(25_000), redirect: 'error',
     });
     if (!response.ok) throw new Error('Core AI grading failed');
-    const json = await response.json() as { score?: unknown; feedback?: unknown; requiresTeacherReview?: boolean };
+    const json = await response.json() as { score?: unknown; feedback?: unknown; requiresTeacherReview?: boolean; languageContract?: unknown };
     if (typeof json.score !== 'number' || !Number.isFinite(json.score) || json.score < 0 || json.score > 1 ||
-        json.requiresTeacherReview !== true || typeof json.feedback !== 'string' || !json.feedback.trim()) throw new Error('Invalid Core grading response');
+        json.requiresTeacherReview !== true || typeof json.feedback !== 'string' || !json.feedback.trim() ||
+        (requireLanguageContract && json.languageContract !== 'assessment-language-v1')) throw new Error('Invalid Core grading response');
     return { score: json.score, feedback: json.feedback };
   } catch {
     // Never turn a network, configuration or model failure into a student's zero.
